@@ -14,6 +14,18 @@ except (ValueError, ImportError):
     GioUnix = None
 
 
+# Largest size that still fits in guint64 after being converted to bytes
+MAX_SIZE_KB = (2 ** 64 - 1) // 1000
+
+
+def parse_size_kb(value):
+    # df reports what the (possibly remote) filesystem claims, or "-" if unknown
+    try:
+        return min(max(int(value), 0), MAX_SIZE_KB)
+    except ValueError:
+        return 0
+
+
 def get_file_info(file, network=False):
     values = None
     command = ["df", file, "--block-size=1000", "-T"]
@@ -46,6 +58,8 @@ def get_file_info(file, network=False):
     if values is not None:
         keys = ["device", "fstype", "total_kb", "usage_kb", "free_kb", "mountpoint"]
         obj = dict(zip(keys, values))
+        for key in ("total_kb", "usage_kb", "free_kb"):
+            obj[key] = parse_size_kb(obj[key])
         try:
             obj["usage_percent"] = (int(obj['total_kb']) - int(obj['free_kb'])) / int(obj['total_kb'])
         except:
