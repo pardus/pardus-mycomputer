@@ -194,8 +194,13 @@ class UserSettings(object):
             print("{} : {}".format("mkdir error", dir))
             return False
 
+    @staticmethod
+    def serverToLine(uri, name):
+        # names come from the server, a line break would add another entry to the file
+        return "{} {}".format(uri, name).replace("\r", " ").replace("\n", " ").strip()
+
     def addRecentServer(self, uri, name):
-        server = "{} {}".format(uri, name).strip()
+        server = self.serverToLine(uri, name)
 
         def add():
             with open(self.user_recent_servers_file, "r+") as sf:
@@ -231,7 +236,7 @@ class UserSettings(object):
         return servers
 
     def addSavedServer(self, uri, name):
-        server = "{} {}".format(uri, name).strip()
+        server = self.serverToLine(uri, name)
 
         def add():
             with open(self.user_saved_servers_file, "r+") as sf:

@@ -2037,7 +2037,7 @@ class MainWindow:
             pass
 
         print("deleting saved server: {} {}".format(uri, name))
-        self.UserSettings.removeSavedServer("{} {}".format(uri, name).strip())
+        self.UserSettings.removeSavedServer(self.UserSettings.serverToLine(uri, name))
         self.control_save_server_button(button, uri, name)
 
         if refresh:
@@ -2059,7 +2059,7 @@ class MainWindow:
         if not from_places:
             in_list = False
             for row in self.listbox_recent_servers:
-                if row.get_children()[0].name == "{} {}".format(uri, name).strip():
+                if row.get_children()[0].name == self.UserSettings.serverToLine(uri, name):
                     in_list = True
                     print("{} {} already in recent list".format(uri, name).strip())
             if not in_list:
@@ -2082,7 +2082,7 @@ class MainWindow:
         label.set_markup("<b>{}</b>\n<small>{}</small>".format(
             GLib.markup_escape_text(name if name != "" else uri, -1), GLib.markup_escape_text(uri, -1)))
         button = Gtk.Button.new()
-        button.name = "{} {}".format(uri, name).strip()
+        button.name = self.UserSettings.serverToLine(uri, name)
         button.connect("clicked", self.remove_from_recent_clicked)
         button.props.valign = Gtk.Align.CENTER
         button.props.halign = Gtk.Align.CENTER
@@ -2096,7 +2096,7 @@ class MainWindow:
         box.set_margin_end(5)
         box.pack_start(label, False, True, 0)
         box.pack_end(button, False, True, 0)
-        box.name = "{} {}".format(uri, name).strip()
+        box.name = self.UserSettings.serverToLine(uri, name)
         self.listbox_recent_servers.add(box)
 
     def remove_from_recent_clicked(self, button):
