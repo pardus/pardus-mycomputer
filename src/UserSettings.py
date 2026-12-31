@@ -272,6 +272,14 @@ class UserSettings(object):
                         servers.append({"uri": uri, "name": name})
         return servers
 
+    @staticmethod
+    def placeToLine(path, name, icon):
+        return json.dumps({"path": path, "name": name, "icon": icon}, ensure_ascii=False)
+
+    @staticmethod
+    def isValidPlace(place):
+        return isinstance(place, dict) and all(isinstance(place.get(key), str) for key in ("path", "name", "icon"))
+
     def getSavedPlaces(self):
         # sample saved place
         # {"path": "/home/fatih/Desktop/Office Folder", "name": "Office Folder", "icon": "folder-symbolic"}
@@ -283,7 +291,11 @@ class UserSettings(object):
                         try:
                             place = line.strip("\n").strip()
                             if not place.startswith("#") and place != "":
-                                places.append(json.loads(place))
+                                place = json.loads(place)
+                                if self.isValidPlace(place):
+                                    places.append(place)
+                                else:
+                                    print("getSavedPlaces: invalid place ignored")
                         except Exception as e:
                             print("getSavedPlaces: {}".format(e))
                             pass
@@ -304,7 +316,7 @@ class UserSettings(object):
         return places
 
     def addSavedPlaces(self, path, name, icon):
-        place = '{"path": "' + path + '", "name": "' + name + '", "icon": "' + icon + '"}'
+        place = self.placeToLine(path, name, icon)
 
         def add():
             with open(self.user_saved_places_file, "r+") as savep:
@@ -348,7 +360,7 @@ class UserSettings(object):
                         f.write(line)
                     else:
                         # edit line to be changed
-                        place = '{"path": "' + path + '", "name": "' + name + '", "icon": "' + icon + '"}'
+                        place = self.placeToLine(path, name, icon)
                         f.write("{}\n".format(place))
 
     def set_hide_desktopicon(self, state):
