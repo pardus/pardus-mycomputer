@@ -20,6 +20,9 @@ import tempfile
 
 
 FSTAB_PATH = "/etc/fstab"
+# Must be a file that only root can open: any user able to open it could hold
+# the lock and block the helper.
+LOCK_PATH = "/run/pardus-mycomputer-fstab.lock"
 MOUNT_OPTIONS = "nosuid,nodev,nofail,x-gvfs-show"
 
 # Only entries mounted below these directories can be removed, so system
@@ -152,8 +155,8 @@ def main(args):
         print("invalid block device", file=sys.stderr)
         return 2
 
-    # Serialize concurrent helpers. fstab itself is replaced, so lock its directory.
-    lock_fd = os.open(os.path.dirname(FSTAB_PATH), os.O_RDONLY | os.O_DIRECTORY)
+    # Serialize concurrent helpers. fstab itself is replaced, so it can not be the lock.
+    lock_fd = os.open(LOCK_PATH, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
     try:
         fcntl.flock(lock_fd, fcntl.LOCK_EX)
         content = read_fstab()
