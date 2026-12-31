@@ -10,8 +10,8 @@
 
   <action id="tr.org.pardus.pkexec.pardus-mycomputer-fstabwriter">
     <description>Pardus My Computer Authentication</description>
-    <message>Authentication is required for Pardus My Computer</message>
-    <message xml:lang="tr">Pardus Bilgisayarım için yetkilendirme gerekiyor</message>
+    <message>Authentication is required to change the disks mounted on startup</message>
+    <message xml:lang="tr">Başlangıçta bağlanan diskleri değiştirmek için yetkilendirme gerekiyor</message>
     <icon_name>preferences-system</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
@@ -19,7 +19,6 @@
       <allow_active>auth_admin</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/pardus/pardus-mycomputer/src/FstabWriter.py</annotate>
-    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
   </action>
 
 </policyconfig>

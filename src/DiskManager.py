@@ -3,6 +3,8 @@ import os
 
 import gi
 
+import FstabWriter
+
 try:
     gi.require_version("GioUnix", "2.0")
     from gi.repository import GioUnix
@@ -59,17 +61,6 @@ def get_file_info(file, network=False):
     return obj
 
 
-def get_uuid_from_dev(dev_path):
-    result = subprocess.run(["lsblk", "-o", "PATH,UUID", "--raw"], capture_output=True, text=True)
-    if result.returncode != 0:
-        return ""
-    for line in result.stdout.splitlines():
-        parts = line.strip().split()
-        if len(parts) >= 2 and parts[0] == dev_path:
-            return parts[1]
-    return ""
-
-
 def resolve_device(source):
     if source.startswith("UUID="):
         source = f"/dev/disk/by-uuid/{source[5:]}"
@@ -109,49 +100,22 @@ def is_drive_automounted(dev_path):
 
 
 def set_automounted(dev_path, state):
-    partition = os.path.basename(dev_path)
-    mount_point = f"/mnt/{partition}"
-    writer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "FstabWriter.py",)
+    writer = os.path.join(os.path.dirname(os.path.abspath(__file__)), "FstabWriter.py")
 
     try:
-        matching_sources = get_matching_fstab_sources(dev_path)
+        # The helper repeats these checks, this only avoids a needless password prompt.
+        if not FstabWriter.is_valid_device(dev_path):
+            print(f"Not a block device, fstab is not changed: {dev_path}")
+            return
 
         if state:
-            if matching_sources:
+            if get_matching_fstab_sources(dev_path):
                 return
+        elif not FstabWriter.has_removable_entry(dev_path):
+            return
 
-            uuid = get_uuid_from_dev(dev_path)
-            identifier = f"UUID={uuid}" if uuid else dev_path
-
-            with open("/etc/fstab", "r") as f:
-                fstab_content = f.read()
-
-            fstab_content += f"{identifier} {mount_point} auto nosuid,nodev,nofail,x-gvfs-show 0 0\n"
-
-        else:
-            if not matching_sources:
-                return
-
-            with open("/etc/fstab", "r") as f:
-                lines = []
-
-                for line in f:
-                    stripped = line.strip()
-
-                    if not stripped or stripped.startswith("#"):
-                        lines.append(line)
-                        continue
-
-                    parts = stripped.split()
-
-                    if parts and parts[0] in matching_sources:
-                        continue
-
-                    lines.append(line)
-
-            fstab_content = "".join(lines)
-
-        subprocess.run(["/usr/bin/pkexec", writer], input=fstab_content, text=True, stdout=subprocess.DEVNULL, check=True)
+        operation = "add" if state else "remove"
+        subprocess.run(["/usr/bin/pkexec", writer, operation, dev_path], stdout=subprocess.DEVNULL, check=True)
 
     except (OSError, subprocess.CalledProcessError) as e:
         print(f"Error updating fstab: {e}")
