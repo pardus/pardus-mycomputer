@@ -2238,15 +2238,18 @@ class MainWindow:
                 dialog.format_secondary_text(details.strip())
             for index, choice in enumerate(choices):
                 dialog.add_button(choice, index)
+            # gvfs lists the refusing choice last
+            refuse = len(choices) - 1
             if choices:
-                # gvfs lists the refusing choice last
-                dialog.set_default_response(len(choices) - 1)
-                dialog.get_widget_for_response(len(choices) - 1).grab_focus()
+                dialog.set_default_response(refuse)
+                dialog.get_widget_for_response(refuse).grab_focus()
             response = dialog.run()
             dialog.destroy()
 
-            if 0 <= response < len(choices):
-                mount_operation.set_choice(response)
+            if choices:
+                # Closing the dialog must refuse explicitly: gvfs continues with
+                # an untrusted certificate if the reply is only ABORTED.
+                mount_operation.set_choice(response if 0 <= response < len(choices) else refuse)
                 mount_operation.reply(Gio.MountOperationResult.HANDLED)
             else:
                 mount_operation.reply(Gio.MountOperationResult.ABORTED)
