@@ -1,3 +1,17 @@
+pardus-mycomputer (0.9.0) unstable; urgency=medium
+
+  * Fix improper input validation in FstabWriter
+  * Ask the user to answer mount questions
+  * Do not parse untrusted text as markup
+  * Fix JSON injection in saved places
+  * Use a root-only lock file in FstabWriter
+  * Limit disk sizes reported by filesystems
+  * Query the name of mounted servers asynchronously
+  * Fix line injection in server lists
+  * Refuse untrusted servers when the question is closed
+
+ -- Emin Fedar <emin.fedar@pardus.org.tr>  Thu, 31 Dec 2026 12:37:17 +0300
+
 pardus-mycomputer (0.8.2) unstable; urgency=medium
 
   * Add backward compatibility for GioUnix operations
