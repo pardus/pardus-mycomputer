@@ -2219,19 +2219,35 @@ class MainWindow:
                     mount_operation.set_domain(self.entry_mount_domain.get_text())
                 mount_operation.reply(Gio.MountOperationResult.HANDLED)
 
-
-            elif response == Gtk.ResponseType.CANCEL:
+            else:
                 mount_operation.reply(Gio.MountOperationResult.ABORTED)
 
         def ask_question_cb(mount_operation, message, choices):
             print("in ask_question_cb")
             print(message)
             print(choices)
-            # set as 0 for now
-            # FIXME
-            # add dialog for this too
-            mount_operation.set_choice(0)
-            mount_operation.reply(Gio.MountOperationResult.HANDLED)
+
+            # These questions include failed certificate and host key checks,
+            # so the answer must always come from the user.
+            title, _sep, details = message.partition("\n")
+            dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
+                                       message_type=Gtk.MessageType.WARNING, text=title)
+            if details.strip():
+                dialog.format_secondary_text(details.strip())
+            for index, choice in enumerate(choices):
+                dialog.add_button(choice, index)
+            if choices:
+                # gvfs lists the refusing choice last
+                dialog.set_default_response(len(choices) - 1)
+                dialog.get_widget_for_response(len(choices) - 1).grab_focus()
+            response = dialog.run()
+            dialog.destroy()
+
+            if 0 <= response < len(choices):
+                mount_operation.set_choice(response)
+                mount_operation.reply(Gio.MountOperationResult.HANDLED)
+            else:
+                mount_operation.reply(Gio.MountOperationResult.ABORTED)
 
         if not from_saved:
 
