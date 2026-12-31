@@ -2107,40 +2107,41 @@ class MainWindow:
         self.UserSettings.removeRecentServer(button.name)
 
     def on_btn_mount_connect_clicked(self, button, from_saved=False, saved_uri="", from_places=False):
-        def get_uri_name(source_object):
-            try:
-                uri = source_object.get_uri()
-            except:
-                if not from_saved:
-                    uri = self.entry_addr.get_text()
-                else:
-                    uri = ""
+        def open_mounted(source_object):
+            # The server may never answer, so do not wait for its display name
+            # in the main loop and give up after a few seconds.
+            uri = source_object.get_uri()
+            cancellable = Gio.Cancellable()
 
-            try:
-                name = source_object.query_info(Gio.FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME, Gio.FileQueryInfoFlags.NONE,
-                                                None).get_attribute_as_string(Gio.FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME)
-            except:
+            def on_timeout():
+                cancellable.cancel()
+                return GLib.SOURCE_REMOVE
+
+            timeout_id = GLib.timeout_add_seconds(5, on_timeout)
+
+            def on_info(source_object, res):
+                if not cancellable.is_cancelled():
+                    GLib.source_remove(timeout_id)
                 try:
-                    name = source_object.get_uri()
-                except:
-                    if not from_saved:
-                        name = self.entry_addr.get_text()
-                    else:
-                        name = ""
+                    name = source_object.query_info_finish(res).get_display_name() or uri
+                except GLib.GError:
+                    name = uri
+                self.spinner_header.stop()
+                self.network_mount_success(uri, name, from_places=from_places)
 
-            return uri, name
+            self.spinner_header.start()
+            source_object.query_info_async(Gio.FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME, Gio.FileQueryInfoFlags.NONE,
+                                           GLib.PRIORITY_DEFAULT, cancellable, on_info)
 
         def on_mounted(source_object, res):
             self.spinner_header.stop()
             try:
                 source_object.mount_enclosing_volume_finish(res)
-                uri, name = get_uri_name(source_object)
-                self.network_mount_success(uri, name, from_places=from_places)
+                open_mounted(source_object)
                 return True
             except GLib.GError as err:
                 if err.code == Gio.IOErrorEnum.ALREADY_MOUNTED:
-                    uri, name = get_uri_name(source_object)
-                    self.network_mount_success(uri, name, from_places=from_places)
+                    open_mounted(source_object)
                     return True
                 elif err.code == Gio.IOErrorEnum.FAILED_HANDLED:
                     print("operation cancelled")
